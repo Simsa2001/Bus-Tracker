@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Heyworth Bus" />
+  <title>Heyworth Wrestling — Bus Roster & Parent Sign-Out</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            hornet: {
+              maroon: '#7A0019',
+              dark: '#520010',
+              red: '#B91C1C',
+              light: '#FEE2E2',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Base touch & iPad Safari optimizations */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overscroll-behavior-y: none;
+    }
+    /* Prevent scrolling while drawing on the signature pad */
+    #signatureCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    /* Custom scrollbar for smooth iPad feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 9999px;
+    }
+    /* Print styling for direct "Save as PDF" to Google Drive on iPad */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printReportArea, #printReportArea * {
+        visibility: visible;
+      }
+      #printReportArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 20px;
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-hornet-maroon selection:text-white">
+
+  <!-- TOP ATHLETIC HEADER -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-hornet-dark via-hornet-maroon to-zinc-900 border-b border-red-900/50 shadow-xl">
+    <div class="max-w-6xl mx-auto px-4 py-3 sm:px-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-white text-hornet-maroon flex items-center justify-center font-black text-xl shadow-md border-2 border-red-200 shrink-0">
+            H
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+                HEYWORTH WRESTLING
+              </h1>
+              <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/40 text-red-200 border border-red-400/30">
+                Bus & Sign-Out
+              </span>
+            </div>
+            <p class="text-xs text-red-100/80 font-medium" id="humanDateLabel">Loading date...</p>
+          </div>
+        </div>
+
+        <!-- Mobile/Tablet Top Quick Actions -->
+        <div class="flex items-center gap-2 lg:hidden">
+          <button onclick="openRosterModal()" class="px-3 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 active:scale-95 text-white text-xs font-bold border border-white/15 flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Roster
+          </button>
+          <button onclick="openDriveModal()" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Save to Drive
+          </button>
+        </div>
+      </div>
+
+      <!-- Date Selector, Meet Name & Desktop Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Date Input -->
+        <div class="flex items-center bg-black/45 border border-white/15 rounded-xl px-3 py-1.5 focus-within:border-white/50">
+          <label for="tripDate" class="text-[11px] font-bold uppercase tracking-wider text-red-200 mr-2">Date</label>
+          <input type="date" id="tripDate" class="bg-transparent text-white font-bold text-sm focus:outline-none [color-scheme:dark]" />
+        </div>
+
+        <!-- Meet / Destination Input -->
+        <div class="flex-1 min-w-[170px] sm:w-56 flex items-center bg-black/45 border border-white/15 rounded-xl px-3 py-1.5 focus-within:border-white/50">
+          <input type="text" id="meetName" placeholder="Meet / Opponent (e.g. LeRoy Dual)" class="w-full bg-transparent text-white placeholder-zinc-400 font-semibold text-sm focus:outline-none" />
+        </div>
+
+        <!-- Desktop / iPad Landscape Action Buttons -->
+        <div class="hidden lg:flex items-center gap-2">
+          <button onclick="openRosterModal()" class="px-4 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 active:scale-95 text-white text-sm font-bold border border-white/15 flex items-center gap-2 transition">
+            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Manage Roster
+          </button>
+          <button onclick="openDriveModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-sm font-bold shadow-lg flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Save to Drive
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:px-6 space-y-4">
+
+    <!-- LIVE SUMMARY COUNTERS -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 flex flex-col justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total Roster</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="statTotal" class="text-2xl sm:text-3xl font-black text-white">0</span>
+          <span class="text-xs text-zinc-500 font-medium">athletes</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-emerald-900/60 rounded-2xl p-3 flex flex-col justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Rode Bus To Meet</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="statOutbound" class="text-2xl sm:text-3xl font-black text-emerald-400">0</span>
+          <span class="text-xs text-emerald-500/80 font-semibold">outbound</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-red-900/50 rounded-2xl p-3 flex flex-col justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-red-400">Not On Bus</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="statAbsent" class="text-2xl sm:text-3xl font-black text-red-400">0</span>
+          <span class="text-xs text-red-400/70 font-semibold">crossed out</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-amber-800/60 rounded-2xl p-3 flex flex-col justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Signed Out</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="statSignedOut" class="text-2xl sm:text-3xl font-black text-amber-400">0</span>
+          <span class="text-xs text-amber-400/70 font-semibold">w/ parent</span>
+        </div>
+      </div>
+
+      <div class="col-span-2 sm:col-span-1 bg-gradient-to-br from-hornet-maroon/40 to-zinc-900 border border-red-700/60 rounded-2xl p-3 flex flex-col justify-between shadow-inner">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-red-200">Riding Bus Home</span>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="statReturn" class="text-2xl sm:text-3xl font-black text-white">0</span>
+          <span class="text-xs text-red-200 font-bold">return headcount</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOLBAR: QUICK ACTIONS, FILTER TABS & SEARCH -->
+    <section class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <!-- One-Tap Boarding Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="markAllOnBus()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-extrabold shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          Mark All On Bus
+        </button>
+        <button onclick="resetDayStatus()" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-300 text-xs sm:text-sm font-bold border border-zinc-700 transition">
+          Clear Day Checks
+        </button>
+      </div>
+
+      <!-- Filter Pills & Quick Search -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+          <button onclick="setFilter('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-hornet-maroon text-white transition">All</button>
+          <button onclick="setFilter('on_bus')" id="filter-on_bus" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">On Bus Home</button>
+          <button onclick="setFilter('signed_out')" id="filter-signed_out" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">Signed Out</button>
+          <button onclick="setFilter('absent')" id="filter-absent" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">Not On Bus</button>
+        </div>
+
+        <div class="relative flex-1 sm:w-48">
+          <input type="text" id="searchInput" oninput="renderRosterList()" placeholder="Filter wrestler..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-600" />
+          <svg class="w-4 h-4 text-zinc-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROSTER LIST / CARDS -->
+    <section id="rosterContainer" class="space-y-2.5 pb-16">
+      <!-- Populated dynamically via JS -->
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: PARENT SIGN-OUT & TOUCH SIGNATURE PAD                        -->
+  <!-- ===================================================================== -->
+  <div id="signOutModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+      <!-- Modal Header -->
+      <div class="bg-hornet-maroon px-5 py-4 flex items-center justify-between border-b border-red-900">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-red-200 block">Post-Meet Release</span>
+          <h2 id="signOutWrestlerName" class="text-xl sm:text-2xl font-black text-white">Wrestler Name</h2>
+        </div>
+        <button onclick="closeSignOutModal()" class="w-10 h-10 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center text-xl font-bold">
+          &times;
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div class="flex items-center justify-between text-xs text-zinc-400 bg-zinc-950/80 px-3.5 py-2.5 rounded-xl border border-zinc-800">
+          <span>Date: <strong class="text-zinc-200" id="signOutModalDate"></strong></span>
+          <span>Time: <strong class="text-emerald-400" id="signOutModalTime"></strong></span>
+        </div>
+
+        <!-- Parent Printed Name -->
+        <div>
+          <label for="parentNameInput" class="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">
+            Parent / Guardian Printed Name <span class="text-red-400">*</span>
+          </label>
+          <input type="text" id="parentNameInput" placeholder="Enter parent or guardian full name..." autocomplete="off"
+            class="w-full bg-zinc-950 border-2 border-zinc-700 focus:border-red-500 rounded-2xl px-4 py-3.5 text-base font-bold text-white placeholder-zinc-500 focus:outline-none" />
+        </div>
+
+        <!-- Touch Signature Canvas -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold uppercase tracking-wider text-zinc-300">
+              Parent / Guardian Signature (Finger or Apple Pencil) <span class="text-red-400">*</span>
+            </label>
+            <button type="button" onclick="clearSignaturePad()" class="text-xs font-bold text-red-400 hover:text-red-300 px-2.5 py-1 rounded-lg bg-red-950/50 border border-red-900/60">
+              Clear Pad
+            </button>
+          </div>
+          <div class="relative bg-white rounded-2xl border-2 border-zinc-600 overflow-hidden shadow-inner">
+            <canvas id="signatureCanvas" class="w-full h-44 sm:h-52 block"></canvas>
+            <div class="pointer-events-none absolute bottom-3 left-4 right-4 border-b border-dashed border-zinc-300 flex justify-between items-end">
+              <span class="text-[11px] font-semibold text-zinc-400">X _______________________________</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Sign Above</span>
+            </div>
+          </div>
+        </div>
+
+        <p id="signOutError" class="hidden text-xs font-bold text-red-400 bg-red-950/60 border border-red-800/70 rounded-xl px-3.5 py-2.5"></p>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 bg-zinc-950 border-t border-zinc-800 flex items-center justify-end gap-3">
+        <button onclick="closeSignOutModal()" class="px-5 py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-sm transition">
+          Cancel
+        </button>
+        <button onclick="confirmParentSignOut()" class="flex-1 sm:flex-initial px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          Confirm Sign-Out & Cross Off Bus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: VIEW SIGNED-OUT DETAILS & UNDO                               -->
+  <!-- ===================================================================== -->
+  <div id="viewSignatureModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="bg-amber-600 px-5 py-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-amber-100 block">Signed Out Record</span>
+          <h3 id="viewSigWrestler" class="text-xl font-black text-white">Wrestler</h3>
+        </div>
+        <button onclick="closeViewSignatureModal()" class="w-9 h-9 rounded-full bg-black/25 text-white font-bold text-lg">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-1.5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Parent / Guardian:</span>
+            <span id="viewSigParent" class="font-bold text-white"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Signed Out At:</span>
+            <span id="viewSigTime" class="font-bold text-amber-400"></span>
+          </div>
+        </div>
+        <div>
+          <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Captured Signature</span>
+          <div class="bg-white rounded-2xl p-2 border border-zinc-700">
+            <img id="viewSigImage" src="" alt="Parent Signature" class="w-full h-36 object-contain" />
+          </div>
+        </div>
+      </div>
+      <div class="p-4 bg-zinc-950 border-t border-zinc-800 flex items-center justify-between gap-3">
+        <button onclick="undoParentSignOut()" class="px-4 py-3 rounded-xl bg-red-950 hover:bg-red-900 text-red-200 border border-red-800 text-xs font-bold transition">
+          Undo Sign-Out (Put Back On Bus)
+        </button>
+        <button onclick="closeViewSignatureModal()" class="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-bold transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: MANAGE ROSTER (CSV UPLOAD, PASTE, ADD/DELETE)                -->
+  <!-- ===================================================================== -->
+  <div id="rosterModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-hornet-maroon px-5 py-4 flex items-center justify-between border-b border-red-900">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-white">Manage Team Roster</h2>
+          <p class="text-xs text-red-200">Saved permanently on your iPad for every trip</p>
+        </div>
+        <button onclick="closeRosterModal()" class="w-10 h-10 rounded-full bg-black/30 hover:bg-black/50 text-white font-bold text-xl">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Quick Add Single Athlete -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Add Single Wrestler</label>
+          <div class="flex gap-2">
+            <input type="text" id="singleWrestlerInput" placeholder="First & Last Name..." onkeydown="if(event.key==='Enter') addSingleWrestler()"
+              class="flex-1 bg-zinc-950 border border-zinc-700 focus:border-red-500 rounded-xl px-4 py-3 text-sm font-semibold text-white placeholder-zinc-500 focus:outline-none" />
+            <button onclick="addSingleWrestler()" class="px-5 py-3 rounded-xl bg-hornet-maroon hover:bg-red-800 text-white font-bold text-sm shrink-0 transition">
+              + Add
+            </button>
+          </div>
+        </div>
+
+        <!-- Upload CSV/TXT or Bulk Paste -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-zinc-950/70 p-4 rounded-2xl border border-zinc-800">
+          <!-- File Upload -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-300">Option A: Upload CSV / TXT File</label>
+            <p class="text-[11px] text-zinc-400">Upload a roster exported from Google Sheets, Trackwrestling, or MatBoss.</p>
+            <label class="mt-2 flex flex-col items-center justify-center px-4 py-5 bg-zinc-900 border-2 border-dashed border-zinc-700 hover:border-red-500 rounded-xl cursor-pointer transition">
+              <svg class="w-6 h-6 text-red-400 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+              <span class="text-xs font-bold text-white">Tap to Choose CSV / TXT File</span>
+              <input type="file" id="rosterFileInput" accept=".csv,.txt" onchange="handleFileUpload(event)" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Bulk Paste -->
+          <div class="space-y-2 flex flex-col">
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-300">Option B: Paste Roster Names</label>
+            <textarea id="bulkPasteInput" rows="3" placeholder="Paste one name per line..."
+              class="w-full flex-1 bg-zinc-900 border border-zinc-700 focus:border-red-500 rounded-xl p-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none"></textarea>
+            <div class="flex gap-2">
+              <button onclick="importPastedRoster(false)" class="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold transition">
+                Append Names
+              </button>
+              <button onclick="importPastedRoster(true)" class="flex-1 py-2 rounded-xl bg-red-900/70 hover:bg-red-800 text-red-100 text-xs font-bold transition">
+                Replace Roster
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Saved Roster List -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Saved Master Roster (<span id="modalRosterCount">0</span>)</span>
+            <div class="flex items-center gap-3">
+              <button onclick="sortMasterRoster()" class="text-xs font-bold text-zinc-300 hover:text-white underline">Sort A–Z</button>
+              <button onclick="loadSampleRoster()" class="text-xs font-bold text-red-400 hover:text-red-300">Load Sample Team</button>
+            </div>
+          </div>
+          <div id="modalRosterList" class="max-h-52 overflow-y-auto divide-y divide-zinc-800 bg-zinc-950 border border-zinc-800 rounded-2xl">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-zinc-950 border-t border-zinc-800 flex justify-end">
+        <button onclick="closeRosterModal()" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+          Done & Return to Bus Sheet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: SAVE TO GOOGLE DRIVE & EXPORT SIGN-OUT SHEET                 -->
+  <!-- ===================================================================== -->
+  <div id="driveModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-emerald-700 px-5 py-4 flex items-center justify-between border-b border-emerald-600">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-100 block">End-of-Meet Archive</span>
+          <h2 class="text-lg sm:text-xl font-black text-white">Save Sign-Out Sheet to Google Drive</h2>
+        </div>
+        <button onclick="closeDriveModal()" class="w-10 h-10 rounded-full bg-black/25 hover:bg-black/40 text-white font-bold text-xl">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Quick Summary Preview -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 text-xs space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-zinc-400">File Date & Meet:</span>
+            <span id="driveSummaryTitle" class="font-bold text-white"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Rode Bus To Meet / Return Bus Home:</span>
+            <span id="driveSummaryCounts" class="font-bold text-emerald-400"></span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Parent Signatures Captured:</span>
+            <span id="driveSummarySigs" class="font-bold text-amber-400"></span>
+          </div>
+        </div>
+
+        <!-- Primary Export Buttons -->
+        <div class="space-y-2.5">
+          <button onclick="downloadSignedHTMLReport()" class="w-full p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-left flex items-center justify-between shadow-lg transition">
+            <div>
+              <div class="font-black text-sm sm:text-base flex items-center gap-2">
+                1. Download Official Sign-Out Sheet (With Signatures)
+              </div>
+              <div class="text-xs text-emerald-100 mt-0.5">
+                Saves <code id="htmlFilenamePreview" class="bg-black/30 px-1.5 py-0.5 rounded">Heyworth_Bus_SignOut.html</code> with all parent signatures embedded. Tap Share &rarr; Save to Drive!
+              </div>
+            </div>
+            <svg class="w-6 h-6 shrink-0 ml-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          </button>
+
+          <button onclick="printPDFReport()" class="w-full p-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-[0.99] border border-zinc-700 text-white text-left flex items-center justify-between transition">
+            <div>
+              <div class="font-bold text-sm sm:text-base">
+                2. Print / Save as PDF (iPad Share Sheet &rarr; Google Drive)
+              </div>
+              <div class="text-xs text-zinc-400 mt-0.5">
+                Opens the formatted PDF sheet so you can save straight to your Google Drive folder.
+              </div>
+            </div>
+            <svg class="w-6 h-6 text-zinc-300 shrink-0 ml-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          </button>
+
+          <button onclick="downloadCSVReport()" class="w-full p-3.5 rounded-2xl bg-zinc-800/70 hover:bg-zinc-800 border border-zinc-700/80 text-white text-left flex items-center justify-between transition">
+            <div>
+              <div class="font-bold text-sm">3. Download Spreadsheet Log (.CSV for Google Sheets)</div>
+              <div class="text-xs text-zinc-400">Clean columns: Date, Meet, Wrestler, Outbound Status, Return Status, Parent Name, Time.</div>
+            </div>
+            <svg class="w-5 h-5 text-zinc-400 shrink-0 ml-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </button>
+        </div>
+
+        <!-- Saved Google Drive Folder Shortcut -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-300">My Google Drive "Sign Out Sheets" Folder</span>
+            <span class="text-[11px] text-emerald-400 font-semibold">Saved on iPad</span>
+          </div>
+          <div class="flex gap-2">
+            <input type="url" id="driveFolderUrlInput" placeholder="Paste your Google Drive folder link here once..."
+              onchange="saveDriveFolderUrl()"
+              class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500" />
+            <button onclick="openDriveFolder()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shrink-0 flex items-center gap-1.5 transition">
+              Open Drive Folder
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </button>
+          </div>
+          <p class="text-[11px] text-zinc-500 leading-relaxed">
+            Tip: After tapping <strong>Download Official Sign-Out Sheet</strong> or <strong>Save as PDF</strong> on iPad Safari, tap the Safari Downloads icon (or Share button) &rarr; <strong>Save to Files</strong> &rarr; select <strong>Google Drive &rarr; Sign Out Sheets</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-900 border border-zinc-700 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastText">Saved</span>
+  </div>
+
+  <!-- HIDDEN PRINT AREA FOR CLEAN PDF GENERATION -->
+  <div id="printReportArea" class="hidden"></div>
+
+  <script>
+    // =========================================================================
+    // STATE & LOCALSTORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      ROSTER: 'heyworth_wrestling_master_roster_v1',
+      TRIPS: 'heyworth_wrestling_trips_v1',
+      DRIVE_URL: 'heyworth_wrestling_drive_folder_url_v1'
+    };
+
+    let masterRoster = []; // Array of { id: string, name: string }
+    let tripsData = {};    // Keyed by 'YYYY-MM-DD': { meetName: string, records: { [wrestlerId]: { status: 'pending'|'on_bus'|'absent'|'signed_out', parentName?: string, signatureData?: string, signedOutTime?: string } } }
+    let currentDate = '';
+    let currentFilter = 'all';
+    let activeSignOutWrestlerId = null;
+    let activeViewSigWrestlerId = null;
+
+    // Signature Canvas variables
+    let sigCanvas, sigCtx;
+    let isDrawing = false;
+    let hasSignatureStrokes = false;
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+
+      // Default date to today in local timezone (YYYY-MM-DD)
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      currentDate = `${yyyy}-${mm}-${dd}`;
+
+      const dateInput = document.getElementById('tripDate');
+      dateInput.value = currentDate;
+      updateHumanDateLabel(currentDate);
+
+      dateInput.addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        currentDate = e.target.value;
+        updateHumanDateLabel(currentDate);
+        ensureTripExists(currentDate);
+        document.getElementById('meetName').value = tripsData[currentDate].meetName || '';
+        renderRosterList();
+      });
+
+      const meetInput = document.getElementById('meetName');
+      meetInput.addEventListener('input', (e) => {
+        ensureTripExists(currentDate);
+        tripsData[currentDate].meetName = e.target.value;
+        saveTripsToStorage();
+      });
+
+      // Load saved Google Drive folder link if present
+      const savedDriveUrl = localStorage.getItem(STORAGE_KEYS.DRIVE_URL) || '';
+      document.getElementById('driveFolderUrlInput').value = savedDriveUrl;
+
+      ensureTripExists(currentDate);
+      meetInput.value = tripsData[currentDate].meetName || '';
+
+      initSignaturePad();
+      renderRosterList();
+    });
+
+    function loadFromStorage() {
+      try {
+        const rawRoster = localStorage.getItem(STORAGE_KEYS.ROSTER);
+        masterRoster = rawRoster ? JSON.parse(rawRoster) : [];
+      } catch (e) {
+        masterRoster = [];
+      }
+
+      try {
+        const rawTrips = localStorage.getItem(STORAGE_KEYS.TRIPS);
+        tripsData = rawTrips ? JSON.parse(rawTrips) : {};
+      } catch (e) {
+        tripsData = {};
+      }
+    }
+
+    function saveRosterToStorage() {
+      localStorage.setItem(STORAGE_KEYS.ROSTER, JSON.stringify(masterRoster));
+    }
+
+    function saveTripsToStorage() {
+      localStorage.setItem(STORAGE_KEYS.TRIPS, JSON.stringify(tripsData));
+    }
+
+    function ensureTripExists(dateStr) {
+      if (!tripsData[dateStr]) {
+        tripsData[dateStr] = {
+          meetName: '',
+          records: {}
+        };
+      }
+    }
+
+    function updateHumanDateLabel(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const formatted = dateObj.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      document.getElementById('humanDateLabel').textContent = formatted;
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // ROSTER MANAGEMENT (UPLOAD, PASTE, ADD, REMOVE)
+    // =========================================================================
+    function generateId() {
+      return 'w_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+    }
+
+    function openRosterModal() {
+      renderModalRosterList();
+      document.getElementById('rosterModal').classList.remove('hidden');
+    }
+
+    function closeRosterModal() {
+      document.getElementById('rosterModal').classList.add('hidden');
+      renderRosterList();
+    }
+
+    function addSingleWrestler() {
+      const input = document.getElementById('singleWrestlerInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      if (!masterRoster.some(w => w.name.toLowerCase() === name.toLowerCase())) {
+        masterRoster.push({ id: generateId(), name });
+        saveRosterToStorage();
+        showToast(`Added ${name}`);
+      } else {
+        showToast(`${name} is already on the roster`);
+      }
+      input.value = '';
+      renderModalRosterList();
+      renderRosterList();
+    }
+
+    function removeWrestlerFromMaster(id) {
+      masterRoster = masterRoster.filter(w => w.id !== id);
+      saveRosterToStorage();
+      renderModalRosterList();
+      renderRosterList();
+    }
+
+    function sortMasterRoster() {
+      masterRoster.sort((a, b) => a.name.localeCompare(b.name));
+      saveRosterToStorage();
+      renderModalRosterList();
+      renderRosterList();
+      showToast('Roster sorted A–Z');
+    }
+
+    function parseRosterNames(rawText) {
+      const lines = rawText.split(/\r?\n/);
+      const ignoredHeaders = ['name', 'wrestler', 'athlete', 'student', 'first name', 'last name', 'full name', 'roster'];
+      const names = [];
+
+      for (let line of lines) {
+        line = line.trim();
+        if (!line) continue;
+
+        // If CSV with multiple columns, handle "Last, First" or take first non-empty column
+        let parts = line.split(',').map(p => p.replace(/^["']|["']$/g, '').trim()).filter(Boolean);
+        if (parts.length === 0) continue;
+
+        let candidate = parts[0];
+        // Check if CSV has First, Last columns (e.g. "John, Doe")
+        if (parts.length >= 2 && !/\d/.test(parts[1]) && parts[1].length > 1 && !ignoredHeaders.includes(parts[1].toLowerCase())) {
+          // Heuristic: if first col doesn't have a space and second col doesn't have a space, combine them
+          if (!parts[0].includes(' ') && !parts[1].includes(' ')) {
+            candidate = `${parts[0]} ${parts[1]}`;
+          }
+        }
+
+        if (ignoredHeaders.includes(candidate.toLowerCase())) continue;
+        names.push(candidate);
+      }
+      return names;
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const names = parseRosterNames(e.target.result);
+        if (names.length === 0) {
+          showToast('No valid names found in file');
+          return;
+        }
+        let addedCount = 0;
+        names.forEach(name => {
+          if (!masterRoster.some(w => w.name.toLowerCase() === name.toLowerCase())) {
+            masterRoster.push({ id: generateId(), name });
+            addedCount++;
+          }
+        });
+        saveRosterToStorage();
+        renderModalRosterList();
+        renderRosterList();
+        showToast(`Imported ${addedCount} wrestler${addedCount === 1 ? '' : 's'}`);
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function importPastedRoster(replaceExisting) {
+      const textarea = document.getElementById('bulkPasteInput');
+      const names = parseRosterNames(textarea.value);
+      if (names.length === 0) {
+        showToast('Paste at least one wrestler name first');
+        return;
+      }
+
+      if (replaceExisting) {
+        masterRoster = [];
+      }
+
+      let addedCount = 0;
+      names.forEach(name => {
+        if (!masterRoster.some(w => w.name.toLowerCase() === name.toLowerCase())) {
+          masterRoster.push({ id: generateId(), name });
+          addedCount++;
+        }
+      });
+
+      saveRosterToStorage();
+      textarea.value = '';
+      renderModalRosterList();
+      renderRosterList();
+      showToast(`${replaceExisting ? 'Replaced roster with' : 'Added'} ${addedCount} wrestlers`);
+    }
+
+    function loadSampleRoster() {
+      const samples = [
+        'Hunter Higgs', 'Dave Advincula', 'Brady Miller', 'Caleb Vance',
+        'Ethan Brooks', 'Gavin Cole', 'Liam Foster', 'Mason Grant',
+        'Noah Hayes', 'Owen Jenkins', 'Parker King', 'Wyatt Lawson'
+      ];
+      samples.forEach(name => {
+        if (!masterRoster.some(w => w.name.toLowerCase() === name.toLowerCase())) {
+          masterRoster.push({ id: generateId(), name });
+        }
+      });
+      saveRosterToStorage();
+      renderModalRosterList();
+      renderRosterList();
+      showToast('Sample roster loaded');
+    }
+
+    function renderModalRosterList() {
+      const container = document.getElementById('modalRosterList');
+      document.getElementById('modalRosterCount').textContent = masterRoster.length;
+
+      if (masterRoster.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-xs text-zinc-500">No wrestlers saved yet. Add names above or upload a CSV.</div>`;
+        return;
+      }
+
+      container.innerHTML = masterRoster.map((w, idx) => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 text-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-mono text-zinc-500 w-5">${idx + 1}.</span>
+            <span class="font-bold text-zinc-100">${escapeHtml(w.name)}</span>
+          </div>
+          <button onclick="removeWrestlerFromMaster('${w.id}')" class="text-xs font-bold text-red-400 hover:text-red-300 px-2.5 py-1 rounded-lg hover:bg-red-950/60 transition">
+            Remove
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // BUS ATTENDANCE & STATUS LOGIC
+    // =========================================================================
+    function getRecord(wrestlerId) {
+      ensureTripExists(currentDate);
+      return tripsData[currentDate].records[wrestlerId] || { status: 'pending' };
+    }
+
+    function setWrestlerStatus(wrestlerId, newStatus) {
+      ensureTripExists(currentDate);
+      const current = getRecord(wrestlerId);
+
+      // Toggle off if tapping the same status button again
+      if (current.status === newStatus && (newStatus === 'on_bus' || newStatus === 'absent')) {
+        tripsData[currentDate].records[wrestlerId] = { status: 'pending' };
+      } else {
+        tripsData[currentDate].records[wrestlerId] = {
+          status: newStatus
+        };
+      }
+      saveTripsToStorage();
+      renderRosterList();
+    }
+
+    function markAllOnBus() {
+      if (masterRoster.length === 0) {
+        openRosterModal();
+        return;
+      }
+      ensureTripExists(currentDate);
+      masterRoster.forEach(w => {
+        const rec = getRecord(w.id);
+        // Only mark pending or absent wrestlers as on_bus; preserve already signed_out records
+        if (rec.status !== 'signed_out') {
+          tripsData[currentDate].records[w.id] = { status: 'on_bus' };
+        }
+      });
+      saveTripsToStorage();
+      renderRosterList();
+      showToast('All wrestlers marked ON BUS');
+    }
+
+    function resetDayStatus() {
+      ensureTripExists(currentDate);
+      tripsData[currentDate].records = {};
+      saveTripsToStorage();
+      renderRosterList();
+      showToast('Cleared check-ins for this date');
+    }
+
+    function setFilter(filterKey) {
+      currentFilter = filterKey;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-hornet-maroon', 'text-white');
+        btn.classList.add('text-zinc-400');
+      });
+      const activeBtn = document.getElementById(`filter-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-hornet-maroon', 'text-white');
+        activeBtn.classList.remove('text-zinc-400');
+      }
+      renderRosterList();
+    }
+
+    function updateCounters() {
+      let total = masterRoster.length;
+      let outbound = 0;   // Rode bus to meet (on_bus + signed_out)
+      let absent = 0;     // Not on bus
+      let signedOut = 0;  // Signed out to parent after meet
+      let returnBus = 0;  // Still riding bus home (on_bus)
+
+      masterRoster.forEach(w => {
+        const rec = getRecord(w.id);
+        if (rec.status === 'on_bus') {
+          outbound++;
+          returnBus++;
+        } else if (rec.status === 'signed_out') {
+          outbound++;
+          signedOut++;
+        } else if (rec.status === 'absent') {
+          absent++;
+        }
+      });
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statOutbound').textContent = outbound;
+      document.getElementById('statAbsent').textContent = absent;
+      document.getElementById('statSignedOut').textContent = signedOut;
+      document.getElementById('statReturn').textContent = returnBus;
+    }
+
+    function renderRosterList() {
+      updateCounters();
+      const container = document.getElementById('rosterContainer');
+      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      if (masterRoster.length === 0) {
+        container.innerHTML = `
+          <div class="bg-zinc-900 border-2 border-dashed border-zinc-800 rounded-3xl p-8 sm:p-12 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-hornet-maroon/30 border border-red-700/40 text-red-400 mx-auto flex items-center justify-center">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <div class="max-w-md mx-auto space-y-1.5">
+              <h3 class="text-xl font-black text-white">Upload Your Wrestling Roster</h3>
+              <p class="text-sm text-zinc-400">Upload a CSV/TXT file or paste your wrestler list once. It stays saved on your iPad for every meet.</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button onclick="openRosterModal()" class="px-6 py-3.5 rounded-2xl bg-hornet-maroon hover:bg-red-800 text-white font-black text-sm shadow-lg transition">
+                + Upload or Paste Roster
+              </button>
+              <button onclick="loadSampleRoster()" class="px-5 py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-sm transition">
+                Try With Sample Roster
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = masterRoster.filter(w => {
+        const rec = getRecord(w.id);
+        if (query && !w.name.toLowerCase().includes(query)) return false;
+        if (currentFilter === 'on_bus' && rec.status !== 'on_bus') return false;
+        if (currentFilter === 'signed_out' && rec.status !== 'signed_out') return false;
+        if (currentFilter === 'absent' && rec.status !== 'absent') return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-400">
+            No wrestlers match the current filter.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map((w, idx) => {
+        const rec = getRecord(w.id);
+        const isOnBus = rec.status === 'on_bus';
+        const isAbsent = rec.status === 'absent';
+        const isSignedOut = rec.status === 'signed_out';
+
+        // Card styling based on state
+        let cardClasses = 'bg-zinc-900 border-zinc-800';
+        if (isOnBus) cardClasses = 'bg-zinc-900 border-emerald-700/70 shadow-md shadow-emerald-950/20';
+        if (isAbsent) cardClasses = 'bg-zinc-950/80 border-red-950/80 opacity-65';
+        if (isSignedOut) cardClasses = 'bg-zinc-950/90 border-amber-800/60 opacity-85';
+
+        // Name strikethrough when Not On Bus OR Signed Out
+        const nameClasses = (isAbsent || isSignedOut)
+          ? 'line-through decoration-2 ' + (isAbsent ? 'decoration-red-500 text-zinc-400' : 'decoration-amber-400 text-zinc-300')
+          : 'text-white';
+
+        return `
+          <div class="rounded-2xl border p-3.5 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${cardClasses}">
+            <!-- Left: Athlete Name & Status Badge -->
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                isOnBus ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' :
+                isAbsent ? 'bg-red-500/15 text-red-400 border border-red-500/30' :
+                isSignedOut ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' :
+                'bg-zinc-800 text-zinc-400'
+              }">
+                ${isOnBus ? 'BUS' : isAbsent ? 'OUT' : isSignedOut ? 'REL' : (idx + 1)}
+              </div>
+
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-base sm:text-lg font-extrabold tracking-tight truncate ${nameClasses}">
+                    ${escapeHtml(w.name)}
+                  </span>
+
+                  ${isOnBus ? `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ON BUS
+                    </span>
+                  ` : ''}
+
+                  ${isAbsent ? `
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-500/20 text-red-300 border border-red-500/30">
+                      NOT ON BUS
+                    </span>
+                  ` : ''}
+
+                  ${isSignedOut ? `
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      SIGNED OUT
+                    </span>
+                  ` : ''}
+                </div>
+
+                ${isSignedOut ? `
+                  <p class="text-xs text-amber-300/90 font-semibold mt-0.5 truncate">
+                    Released to: <strong>${escapeHtml(rec.parentName || 'Parent')}</strong> &bull; ${escapeHtml(rec.signedOutTime || '')}
+                  </p>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Right: Fast Touch Action Buttons -->
+            <div class="flex items-center gap-2 shrink-0">
+              ${!isSignedOut ? `
+                <!-- Boarding Check-In Button -->
+                <button onclick="setWrestlerStatus('${w.id}', 'on_bus')"
+                  class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition active:scale-95 flex items-center justify-center gap-1.5 ${
+                    isOnBus
+                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950'
+                      : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700'
+                  }">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                  On Bus
+                </button>
+
+                <!-- Not On Bus / Cross Out Button -->
+                <button onclick="setWrestlerStatus('${w.id}', 'absent')"
+                  class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition active:scale-95 flex items-center justify-center gap-1.5 ${
+                    isAbsent
+                      ? 'bg-red-700 text-white shadow-md'
+                      : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700'
+                  }">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  Not On Bus
+                </button>
+
+                <!-- Post-Meet Parent Sign-Out Button (Highlighted when On Bus) -->
+                ${isOnBus ? `
+                  <button onclick="openSignOutModal('${w.id}')"
+                    class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-zinc-950 text-xs sm:text-sm font-black shadow-lg transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    Parent Sign-Out
+                  </button>
+                ` : ''}
+              ` : `
+                <!-- View Signature / Undo Button for Signed-Out Athletes -->
+                <button onclick="openViewSignatureModal('${w.id}')"
+                  class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  View Signature / Undo
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // SIGNATURE PAD (APPLE PENCIL & TOUCH POINTER EVENTS)
+    // =========================================================================
+    function initSignaturePad() {
+      sigCanvas = document.getElementById('signatureCanvas');
+      sigCtx = sigCanvas.getContext('2d');
+
+      const getPos = (e) => {
+        const rect = sigCanvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      };
+
+      sigCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sigCanvas.setPointerCapture(e.pointerId);
+        isDrawing = true;
+        hasSignatureStrokes = true;
+        const pos = getPos(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(pos.x, pos.y);
+      });
+
+      sigCanvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        sigCtx.lineTo(pos.x, pos.y);
+        sigCtx.stroke();
+      });
+
+      const stopDrawing = (e) => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        sigCtx.closePath();
+      };
+
+      sigCanvas.addEventListener('pointerup', stopDrawing);
+      sigCanvas.addEventListener('pointercancel', stopDrawing);
+    }
+
+    function resizeAndClearSignaturePad() {
+      const rect = sigCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      sigCanvas.width = rect.width * dpr;
+      sigCanvas.height = rect.height * dpr;
+      sigCtx.scale(dpr, dpr);
+      sigCtx.lineWidth = 2.8;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+      sigCtx.strokeStyle = '#09090b';
+      hasSignatureStrokes = false;
+    }
+
+    function clearSignaturePad() {
+      resizeAndClearSignaturePad();
+    }
+
+    function openSignOutModal(wrestlerId) {
+      const wrestler = masterRoster.find(w => w.id === wrestlerId);
+      if (!wrestler) return;
+
+      activeSignOutWrestlerId = wrestlerId;
+      document.getElementById('signOutWrestlerName').textContent = wrestler.name;
+      document.getElementById('signOutModalDate').textContent = currentDate;
+      document.getElementById('signOutModalTime').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('parentNameInput').value = '';
+      document.getElementById('signOutError').classList.add('hidden');
+
+      document.getElementById('signOutModal').classList.remove('hidden');
+
+      // Size canvas accurately once modal is visible
+      requestAnimationFrame(() => {
+        resizeAndClearSignaturePad();
+      });
+    }
+
+    function closeSignOutModal() {
+      document.getElementById('signOutModal').classList.add('hidden');
+      activeSignOutWrestlerId = null;
+    }
+
+    function confirmParentSignOut() {
+      const parentName = document.getElementById('parentNameInput').value.trim();
+      const errorBox = document.getElementById('signOutError');
+
+      if (!parentName) {
+        errorBox.textContent = 'Please enter the Parent or Guardian printed name.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      if (!hasSignatureStrokes) {
+        errorBox.textContent = 'Please have the Parent or Guardian sign in the white box above.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      const signatureData = sigCanvas.toDataURL('image/png');
+      const timeStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+      ensureTripExists(currentDate);
+      tripsData[currentDate].records[activeSignOutWrestlerId] = {
+        status: 'signed_out',
+        parentName,
+        signatureData,
+        signedOutTime: timeStr
+      };
+
+      saveTripsToStorage();
+      const wrestler = masterRoster.find(w => w.id === activeSignOutWrestlerId);
+      closeSignOutModal();
+      renderRosterList();
+      showToast(`${wrestler ? wrestler.name : 'Wrestler'} signed out to ${parentName}`);
+    }
+
+    // =========================================================================
+    // VIEW SIGNATURE / UNDO SIGN-OUT
+    // =========================================================================
+    function openViewSignatureModal(wrestlerId) {
+      const wrestler = masterRoster.find(w => w.id === wrestlerId);
+      const rec = getRecord(wrestlerId);
+      if (!wrestler || rec.status !== 'signed_out') return;
+
+      activeViewSigWrestlerId = wrestlerId;
+      document.getElementById('viewSigWrestler').textContent = wrestler.name;
+      document.getElementById('viewSigParent').textContent = rec.parentName || 'Parent / Guardian';
+      document.getElementById('viewSigTime').textContent = rec.signedOutTime || '';
+      document.getElementById('viewSigImage').src = rec.signatureData || '';
+      document.getElementById('viewSignatureModal').classList.remove('hidden');
+    }
+
+    function closeViewSignatureModal() {
+      document.getElementById('viewSignatureModal').classList.add('hidden');
+      activeViewSigWrestlerId = null;
+    }
+
+    function undoParentSignOut() {
+      if (!activeViewSigWrestlerId) return;
+      ensureTripExists(currentDate);
+      tripsData[currentDate].records[activeViewSigWrestlerId] = { status: 'on_bus' };
+      saveTripsToStorage();
+      closeViewSignatureModal();
+      renderRosterList();
+      showToast('Sign-out undone — wrestler returned to bus list');
+    }
+
+    // =========================================================================
+    // GOOGLE DRIVE EXPORT (EMBEDDED SIGNATURE HTML, PDF PRINT, CSV & FOLDER)
+    // =========================================================================
+    function openDriveModal() {
+      ensureTripExists(currentDate);
+      const meet = tripsData[currentDate].meetName || 'Wrestling Trip';
+
+      let outbound = 0, returnBus = 0, sigs = 0;
+      masterRoster.forEach(w => {
+        const rec = getRecord(w.id);
+        if (rec.status === 'on_bus') { outbound++; returnBus++; }
+        if (rec.status === 'signed_out') { outbound++; sigs++; }
+      });
+
+      document.getElementById('driveSummaryTitle').textContent = `${currentDate} — ${meet}`;
+      document.getElementById('driveSummaryCounts').textContent = `${outbound} Outbound / ${returnBus} Riding Home`;
+      document.getElementById('driveSummarySigs').textContent = `${sigs} Signed Out`;
+      document.getElementById('htmlFilenamePreview').textContent = `Heyworth_Bus_SignOut_${currentDate}.html`;
+
+      document.getElementById('driveModal').classList.remove('hidden');
+    }
+
+    function closeDriveModal() {
+      document.getElementById('driveModal').classList.add('hidden');
+    }
+
+    function saveDriveFolderUrl() {
+      const url = document.getElementById('driveFolderUrlInput').value.trim();
+      localStorage.setItem(STORAGE_KEYS.DRIVE_URL, url);
+      showToast('Google Drive folder link saved');
+    }
+
+    function openDriveFolder() {
+      const url = document.getElementById('driveFolderUrlInput').value.trim();
+      if (url) {
+        window.open(url, '_blank', 'noopener');
+      } else {
+        window.open('https://drive.google.com/drive/my-drive', '_blank', 'noopener');
+      }
+    }
+
+    function buildReportMarkup() {
+      ensureTripExists(currentDate);
+      const meet = tripsData[currentDate].meetName || 'Away Wrestling Event';
+
+      const onBusReturn = [];
+      const signedOutList = [];
+      const notOnBusList = [];
+      const uncheckedList = [];
+
+      masterRoster.forEach(w => {
+        const rec = getRecord(w.id);
+        if (rec.status === 'on_bus') onBusReturn.push(w);
+        else if (rec.status === 'signed_out') signedOutList.push({ ...w, ...rec });
+        else if (rec.status === 'absent') notOnBusList.push(w);
+        else uncheckedList.push(w);
+      });
+
+      const totalRodeToMeet = onBusReturn.length + signedOutList.length;
+
+      return `
+        <div style="font-family: Arial, Helvetica, sans-serif; color: #111; max-width: 850px; margin: 0 auto;">
+          <div style="border-bottom: 3px solid #7A0019; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <h1 style="margin: 0; font-size: 22px; color: #7A0019; text-transform: uppercase;">Heyworth Wrestling — Bus Roster & Parent Sign-Out</h1>
+              <p style="margin: 4px 0 0; font-size: 14px; font-weight: bold;">Event: ${escapeHtml(meet)}</p>
+            </div>
+            <div style="text-align: right; font-size: 13px;">
+              <div><strong>Date:</strong> ${escapeHtml(currentDate)}</div>
+              <div><strong>Total Roster:</strong> ${masterRoster.length}</div>
+            </div>
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; text-align: center;">
+            <tr style="background: #f4f4f5;">
+              <th style="border: 1px solid #ccc; padding: 8px;">Rode Bus To Meet</th>
+              <th style="border: 1px solid #ccc; padding: 8px;">Did Not Ride Bus</th>
+              <th style="border: 1px solid #ccc; padding: 8px;">Signed Out To Parent</th>
+              <th style="border: 1px solid #ccc; padding: 8px;">Riding Return Bus Home</th>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #ccc; padding: 8px; font-size: 18px; font-weight: bold;">${totalRodeToMeet}</td>
+              <td style="border: 1px solid #ccc; padding: 8px; font-size: 18px; font-weight: bold; color: #b91c1c;">${notOnBusList.length}</td>
+              <td style="border: 1px solid #ccc; padding: 8px; font-size: 18px; font-weight: bold; color: #b45309;">${signedOutList.length}</td>
+              <td style="border: 1px solid #ccc; padding: 8px; font-size: 18px; font-weight: bold; color: #047857;">${onBusReturn.length}</td>
+            </tr>
+          </table>
+
+          <h2 style="font-size: 15px; background: #7A0019; color: #fff; padding: 6px 10px; margin: 18px 0 8px;">
+            1. Parent Post-Meet Sign-Out Log (${signedOutList.length})
+          </h2>
+          ${signedOutList.length === 0 ? '<p style="font-size: 13px; color: #555;">No athletes were signed out to parents at this event.</p>' : `
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px;">
+              <thead>
+                <tr style="background: #f4f4f5; text-align: left;">
+                  <th style="border: 1px solid #ccc; padding: 8px; width: 25%;">Wrestler Name</th>
+                  <th style="border: 1px solid #ccc; padding: 8px; width: 25%;">Parent / Guardian Name</th>
+                  <th style="border: 1px solid #ccc; padding: 8px; width: 15%;">Time</th>
+                  <th style="border: 1px solid #ccc; padding: 8px; width: 35%;">Parent Signature</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${signedOutList.map(item => `
+                  <tr>
+                    <td style="border: 1px solid #ccc; padding: 8px; font-weight: bold; text-decoration: line-through;">${escapeHtml(item.name)}</td>
+                    <td style="border: 1px solid #ccc; padding: 8px;">${escapeHtml(item.parentName || '')}</td>
+                    <td style="border: 1px solid #ccc; padding: 8px;">${escapeHtml(item.signedOutTime || '')}</td>
+                    <td style="border: 1px solid #ccc; padding: 4px 8px; background: #fff;">
+                      ${item.signatureData ? `<img src="${item.signatureData}" style="height: 44px; max-width: 220px; object-fit: contain;" />` : 'Signed'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `}
+
+          <div style="display: flex; gap: 20px; margin-top: 16px;">
+            <div style="flex: 1;">
+              <h2 style="font-size: 14px; background: #065f46; color: #fff; padding: 6px 10px; margin: 0 0 8px;">
+                2. Riding Return Bus Home (${onBusReturn.length})
+              </h2>
+              <ul style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6;">
+                ${onBusReturn.length === 0 ? '<li>None</li>' : onBusReturn.map(w => `<li><strong>${escapeHtml(w.name)}</strong></li>`).join('')}
+              </ul>
+            </div>
+
+            <div style="flex: 1;">
+              <h2 style="font-size: 14px; background: #991b1b; color: #fff; padding: 6px 10px; margin: 0 0 8px;">
+                3. Not On Bus / Absent (${notOnBusList.length})
+              </h2>
+              <ul style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6;">
+                ${notOnBusList.length === 0 ? '<li>None</li>' : notOnBusList.map(w => `<li style="text-decoration: line-through; color: #666;">${escapeHtml(w.name)}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function downloadSignedHTMLReport() {
+      const reportBody = buildReportMarkup();
+      const fullHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Heyworth Bus Sign-Out - ${currentDate}</title>
+</head>
+<body style="padding: 24px; background: #ffffff;">
+  ${reportBody}
+</body>
+</html>`;
+
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Heyworth_Bus_SignOut_${currentDate}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded Heyworth_Bus_SignOut_${currentDate}.html`);
+    }
+
+    function printPDFReport() {
+      const printArea = document.getElementById('printReportArea');
+      printArea.innerHTML = buildReportMarkup();
+      closeDriveModal();
+      setTimeout(() => {
+        window.print();
+      }, 200);
+    }
+
+    function downloadCSVReport() {
+      ensureTripExists(currentDate);
+      const meet = (tripsData[currentDate].meetName || 'Away Wrestling Event').replace(/"/g, '""');
+
+      const rows = [
+        ['Date', 'Meet / Event', 'Wrestler Name', 'Outbound Bus', 'Return Status', 'Parent / Guardian Name', 'Sign-Out Time']
+      ];
+
+      masterRoster.forEach(w => {
+        const rec = getRecord(w.id);
+        let outbound = 'Unchecked';
+        let returnStatus = 'Unchecked';
+
+        if (rec.status === 'on_bus') {
+          outbound = 'On Bus';
+          returnStatus = 'Riding Bus Home';
+        } else if (rec.status === 'signed_out') {
+          outbound = 'On Bus';
+          returnStatus = 'Signed Out to Parent';
+        } else if (rec.status === 'absent') {
+          outbound = 'Not On Bus';
+          returnStatus = 'Not On Bus';
+        }
+
+        rows.push([
+          currentDate,
+          `"${meet}"`,
+          `"${w.name.replace(/"/g, '""')}"`,
+          outbound,
+          returnStatus,
+          `"${(rec.parentName || '').replace(/"/g, '""')}"`,
+          `"${(rec.signedOutTime || '').replace(/"/g, '""')}"`
+        ]);
+      });
+
+      const csvContent = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Heyworth_Bus_SignOut_${currentDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded Heyworth_Bus_SignOut_${currentDate}.csv`);
+    }
+
+    // =========================================================================
+    // UTILITY
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
